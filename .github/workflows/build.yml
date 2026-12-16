@@ -1,0 +1,76 @@
+name: Compilar plugins e instalador
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Pruebas automaticas (comprueban que cada plugin funciona)
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force -Path validation | Out-Null
+          & .\build\SelfTest_artefacts\Release\SelfTest.exe 2>&1 | Tee-Object -FilePath validation\pruebas-automaticas.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Generar imagenes de las interfaces
+        run: |
+          New-Item -ItemType Directory -Force -Path previews | Out-Null
+          & .\build\PreviewRenderer_artefacts\Release\PreviewRenderer.exe previews
+          if ($LASTEXITCODE -ne 0) { throw "PreviewRenderer fallo" }
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem previews\*.png | ForEach-Object {
+            $img = [System.Drawing.Image]::FromFile($_.FullName)
+            $bmp = New-Object System.Drawing.Bitmap($img.Width, $img.Height, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.DrawImage($img, 0, 0, $img.Width, $img.Height)
+            $g.Dispose()
+            $bmp.Save(($_.FullName -replace '\.png$', '.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp)
+            $bmp.Dispose()
+            $img.Dispose()
+          }
+          Get-ChildItem previews
+
+      - name: Validar plugins con pluginval
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force -Path validation | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval -Force
+          $failed = $false
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | ForEach-Object {
+            Write-Host "=== Validando $($_.Name) ==="
+            & .\pluginval\pluginval.exe --strictness-level 5 --validate-in-process --skip-gui-tests $_.FullName 2>&1 | Tee-Object -FilePath "validation\$($_.BaseName).txt"
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Crear instalador
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\setup.iss'
+
+      - name: Subir instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalador-Astral-Plugins
+          path: installer/Output/*.exe
+
+      - name: Subir resultados de validacion
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Validacion-plugins
+          path: validation/*.txt
+          if-no-files-found: ignore
