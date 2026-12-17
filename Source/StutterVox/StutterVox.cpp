@@ -48,9 +48,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout StutterVoxProcessor::createL
 
 // Repite el inicio de la silaba varias veces, con rampa de volumen, cambio de tono opcional y ping-pong.
 // La ultima repeticion termina justo donde empieza la silaba real.
-StutterVoxProcessor::Rendered StutterVoxProcessor::renderEffect (const std::vector<float>& syl, float clipPeak, double sr)
+StutterVoxProcessor::Rendered StutterVoxProcessor::renderEffect (const std::vector<float>& syl, float peakLevel, double sr)
 {
-    juce::ignoreUnused (clipPeak);
+    juce::ignoreUnused (peakLevel);
     Rendered out;
     const int avail = (int) syl.size();
     if (avail < 64)

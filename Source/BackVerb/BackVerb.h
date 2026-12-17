@@ -14,5 +14,5 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 protected:
-    Rendered renderEffect (const std::vector<float>& segment, float clipPeak, double sr) override;
+    Rendered renderEffect (const std::vector<float>& segment, float peakLevel, double sr) override;
 };

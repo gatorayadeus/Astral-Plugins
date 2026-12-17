@@ -570,7 +570,7 @@ public:
 
 protected:
     // Genera el efecto (hilo de mensajes). "segment" empieza en la primera silaba.
-    virtual Rendered renderEffect (const std::vector<float>& segment, float clipPeak, double sr) = 0;
+    virtual Rendered renderEffect (const std::vector<float>& segment, float peakLevel, double sr) = 0;
     virtual float segmentMs() const { return getParam ("syllable"); }
 
 private:
@@ -663,7 +663,7 @@ public:
         addAndMakeVisible (monitorBtn);
         monitorAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "monitor", monitorBtn);
 
-        infoLabel.setFont (makeFont (12.0f));
+        infoLabel.setFont (galaxy::makeFont (12.0f));
         infoLabel.setColour (juce::Label::textColourId, theme.light.withAlpha (0.85f));
         infoLabel.setJustificationType (juce::Justification::centredLeft);
         addAndMakeVisible (infoLabel);

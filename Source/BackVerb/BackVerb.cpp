@@ -43,7 +43,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackVerbProcessor::createLay
 
 // Clasico "reverse reverb": se invierte la silaba, se le aplica reverb, y se invierte el
 // resultado. La cola invertida crece y termina justo donde empieza la silaba real.
-BackVerbProcessor::Rendered BackVerbProcessor::renderEffect (const std::vector<float>& syl, float clipPeak, double sr)
+BackVerbProcessor::Rendered BackVerbProcessor::renderEffect (const std::vector<float>& syl, float peakLevel, double sr)
 {
     Rendered out;
     const int segLen = (int) syl.size();
@@ -111,7 +111,7 @@ BackVerbProcessor::Rendered BackVerbProcessor::renderEffect (const std::vector<f
         peak = juce::jmax (peak, std::abs (a), std::abs (b));
     }
 
-    const float scale = juce::jmax (0.05f, clipPeak) * 0.7f / peak;
+    const float scale = juce::jmax (0.05f, peakLevel) * 0.7f / peak;
     for (int j = 0; j < tail; ++j)
     {
         out.l[(size_t) j] *= scale;

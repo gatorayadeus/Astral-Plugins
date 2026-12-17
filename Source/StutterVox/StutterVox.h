@@ -14,6 +14,6 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
 protected:
-    Rendered renderEffect (const std::vector<float>& segment, float clipPeak, double sr) override;
+    Rendered renderEffect (const std::vector<float>& segment, float peakLevel, double sr) override;
     float segmentMs() const override { return juce::jmax (getParam ("syllable"), getParam ("slice") * 2.4f); }
 };
